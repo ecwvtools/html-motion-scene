@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loop Kinetik — contoh HTML Motion</title>
+<style>
+  :root{
+    --ink:#F4F6F9;
+    --accent:#FF5A3C;
+    --muted:#8A9099;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:transparent}
+  .stage{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+  /* Hiasan latar: lapisan tanpa elemen anak supaya latar video tetap terlihat. */
+  .glow{position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(circle at 50% 48%, rgba(255,90,60,.10) 0%, rgba(255,90,60,.03) 38%, rgba(0,0,0,0) 68%)}
+  .ring{position:absolute;top:50%;left:50%;z-index:2;width:74vmin;height:74vmin;transform:translate(-50%,-50%);pointer-events:none}
+  .ring circle{fill:none;stroke:rgba(255,255,255,.12);stroke-width:1}
+  .ring .arc{stroke:var(--accent);stroke-width:1.6;stroke-linecap:round;stroke-dasharray:26 74}
+  .ring .orbit{stroke:none;fill:var(--accent)}
+  .lockup{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:2.6vmin;
+    padding:7vmin 9vmin;border-radius:6vmin;
+    background:radial-gradient(120% 120% at 30% 0%, #1A1F29 0%, #0D1016 62%, #08090D 100%);
+    box-shadow:0 2vmin 6vmin rgba(0,0,0,.45), inset 0 0 0 1px rgba(255,255,255,.06)}
+  .word{display:flex;font-family:'Plus Jakarta Sans','Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+    font-weight:800;font-size:12vmin;line-height:1;letter-spacing:-.035em;color:var(--ink)}
+  .word span{display:inline-block;will-change:transform,opacity}
+  .rule{width:22vmin;height:.5vmin;background:var(--accent);border-radius:99px;transform-origin:center}
+  .sub{font-family:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;font-size:1.7vmin;
+    letter-spacing:.44em;text-transform:uppercase;color:var(--muted);padding-left:.44em}
+</style>
+</head>
+<body>
+  <div class="stage">
+    <div class="glow"></div>
+    <svg class="ring" viewBox="0 0 600 600" aria-hidden="true">
+      <circle cx="300" cy="300" r="210" pathLength="100"></circle>
+      <circle class="arc" cx="300" cy="300" r="210" pathLength="100"></circle>
+      <circle cx="300" cy="300" r="252" pathLength="100"></circle>
+      <circle class="orbit" cx="300" cy="48" r="6"></circle>
+    </svg>
+    <div class="lockup">
+      <div class="word" aria-label="MOTION">
+        <span>M</span><span>O</span><span>T</span><span>I</span><span>O</span><span>N</span>
+      </div>
+      <div class="rule"></div>
+      <div class="sub">Kinetic Loop</div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    var DUR = 8;                      // detik — samakan dengan durasi di studio
+    var TAU = Math.PI * 2;
+    var letters = [].slice.call(document.querySelectorAll('.word span'));
+    var arcs = [].slice.call(document.querySelectorAll('.ring circle'));
+    var rule = document.querySelector('.rule');
+    var arcEl = document.querySelector('.ring .arc');
+    var orbitEl = document.querySelector('.ring .orbit');
+
+    // Semua visual dihitung dari t → aman untuk seek, loop, dan render ulang.
+    function frame(t, progress){
+      var s = t / DUR;                // 0..1 per siklus
+
+      for (var i = 0; i < letters.length; i++){
+        var phase = s * TAU * 2 + i * 0.55;
+        var lift = Math.sin(phase);
+        var scale = 1 + Math.cos(phase) * 0.03;
+        letters[i].style.transform = 'translateY(' + (-1.6 * lift).toFixed(3) + 'vmin) scale(' + scale.toFixed(4) + ')';
+        letters[i].style.opacity = (0.86 + 0.14 * (0.5 + 0.5 * Math.cos(phase))).toFixed(3);
+      }
+
+      for (var j = 0; j < arcs.length; j++){
+        if (arcs[j].classList.contains('orbit')) continue;
+        var dir = j === 1 ? -1 : 1;
+        arcs[j].setAttribute('transform', 'rotate(' + (s * 360 * dir).toFixed(2) + ' 300 300)');
+      }
+      if (arcEl) arcEl.setAttribute('stroke-dashoffset', (-100 * s).toFixed(2));
+
+      if (orbitEl){
+        var ang = s * TAU - Math.PI / 2;
+        orbitEl.setAttribute('cx', (300 + Math.cos(ang) * 252).toFixed(2));
+        orbitEl.setAttribute('cy', (300 + Math.sin(ang) * 252).toFixed(2));
+      }
+
+      if (rule) rule.style.transform = 'scaleX(' + (0.55 + 0.35 * (0.5 + 0.5 * Math.sin(s * TAU))).toFixed(4) + ')';
+    }
+
+    window.renderFrameAtTime = frame;
+
+    // Pratinjau saja. Saat proses render berjalan, loop ini dihentikan.
+    if (!window.__vrCapture){
+      var t0 = performance.now();
+      (function tick(now){
+        var t = (now - t0) / 1000;
+        frame(t, (t % DUR) / DUR);
+        requestAnimationFrame(tick);
+      })(t0);
+    }
+  })();
+  </script>
+</body>
+</html>
