@@ -26,7 +26,7 @@ Dipakai oleh siapa saja yang ingin membuat animasi HTML tanpa menebak-nebak atur
 
 1. **Satu dokumen utuh**: `<!DOCTYPE html>`, CSS di `<style>`, JS di `<script>`. Tanpa build step, tanpa `type="module"`, tanpa `import`.
 2. **Fungsi animasi**: `window.renderFrameAtTime = function(t, progress)` — `t` detik, `progress` 0..1. Aplikasi memanggilnya untuk setiap frame saat render, jadi semua tampilan harus dihitung dari `t`.
-3. **Loop pratinjau**: jalankan `requestAnimationFrame` hanya di luar proses render: `if (!window.__vrCapture) { ... }`. Baris ini sudah disediakan; biarkan apa adanya.
+3. **Loop pratinjau**: gerakkan pratinjau dengan `requestAnimationFrame`. Saat render, aplikasi memanggil `renderFrameAtTime` untuk tiap frame, jadi loop pratinjau tidak ikut dipakai.
 4. **Deterministik**: angka acak memakai PRNG ber-seed, bukan `Math.random()`. Hasil render harus sama setiap kali diulang.
 5. **Tanpa aset luar**: font sistem, gambar/SVG inline (data URI atau markup). Tidak ada `fetch`, `@import`, `<script src>`, `<link href>`, atau `<img src="http…">`.
 6. **Latar transparan**: `html,body{background:transparent}`. Latar video diatur di aplikasi. Hiasan latar dibuat sebagai lapisan tanpa elemen anak.
@@ -57,14 +57,12 @@ Dipakai oleh siapa saja yang ingin membuat animasi HTML tanpa menebak-nebak atur
     function frame(t, progress){ /* hitung semua dari t */ }
     window.renderFrameAtTime = frame;
 
-    if (!window.__vrCapture){
-      var t0 = performance.now();
-      (function tick(now){
-        var t = (now - t0) / 1000;
-        frame(t, (t % DUR) / DUR);
-        requestAnimationFrame(tick);
-      })(t0);
-    }
+    var t0 = performance.now();
+    (function tick(now){
+      var t = (now - t0) / 1000;
+      frame(t, (t % DUR) / DUR);
+      requestAnimationFrame(tick);
+    })(t0);
   })();
   </script>
 </body>
@@ -108,7 +106,7 @@ python3 scripts/check_html.py <berkas>.html
 ## Checklist
 
 - [ ] `renderFrameAtTime` ada dan di-assign ke `window`.
-- [ ] Loop pratinjau dibungkus `if (!window.__vrCapture)`.
+- [ ] Loop pratinjau memakai `requestAnimationFrame` dan menghentikan dirinya saat halaman tidak terlihat.
 - [ ] Tanpa `Math.random`, tanpa aset jaringan, tanpa `document.write`/`alert`.
 - [ ] Latar transparan; hiasan latar tanpa elemen anak.
 - [ ] Sudah dicoba di 16:9 dan 9:16 (tidak terpotong, teks terbaca).

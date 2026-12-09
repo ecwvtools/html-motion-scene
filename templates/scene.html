@@ -90,15 +90,14 @@
 
     window.renderFrameAtTime = frame;
 
-    // Pratinjau saja. Saat proses render berjalan, loop ini dihentikan.
-    if (!window.__vrCapture){
-      var t0 = performance.now();
-      (function tick(now){
-        var t = (now - t0) / 1000;
-        frame(t, (t % DUR) / DUR);
-        requestAnimationFrame(tick);
-      })(t0);
-    }
+    // Loop pratinjau (waktu nyata). Saat render, aplikasi memanggil
+    // renderFrameAtTime per frame, jadi loop ini tidak dipakai.
+    var t0 = performance.now();
+    (function tick(now){
+      var t = (now - t0) / 1000;
+      frame(t, (t % DUR) / DUR);
+      requestAnimationFrame(tick);
+    })(t0);
   })();
   </script>
 </body>

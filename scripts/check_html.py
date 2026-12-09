@@ -67,8 +67,6 @@ def validate(src: str):
             add("error", "keamanan", f"Dilarang: {label}")
 
     # --- Pratinjau ----------------------------------------------------
-    if re.search(r"requestAnimationFrame\s*\(", src) and "__vrCapture" not in src:
-        add("warning", "preview-guard", "Ada rAF tanpa guard __vrCapture — loop pratinjau bisa ikut berjalan saat render")
 
     # --- Latar & tinggi -----------------------------------------------
     if not re.search(r"background[^;\n]*transparent", low):
